@@ -1,0 +1,79 @@
+---
+title: "Final-Project"
+author: "Adam Maciaszek, Scott Woolley, Mohamed Hussein, Reagan Bush"
+date: "2026-11-30"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE)
+dat <- read.csv("real_estate_dataset.csv")
+options(scipen = 999)
+# Drops Id column
+
+dat[11] <- NULL
+dat[10] <- NULL
+
+set.seed(36473)                 # same seed as Project 1
+n   <- nrow(dat)
+idx <- sample(n, round(0.8 * n))
+train <- dat[sort(idx), ]           # 80%: use for ALL of Project 2
+test  <- dat[-idx, ]                # 20%: LOCKED until the Final Project
+
+
+# Full dataset
+anyNA(dat)
+
+colnames(train)[2] <- "Square_Meters"
+head(train)
+
+library(ggplot2)
+library(knitr)
+library(kableExtra)
+```
+
+# II
+
+```{r}
+vars <- train[, c("Price", "Square_Meters", "Num_Bedrooms", "Num_Bathrooms",
+                  "Num_Floors", "Year_Built", "Garage_Size")]
+eda <- data.frame(
+  n = sapply(vars, length),
+  mean = sapply(vars, mean),
+  SD = sapply(vars, sd),
+  Min = sapply(vars, min),
+  Max = sapply(vars, max)
+)
+
+cat_vars <- train[, c("Has_Garden", "Has_Pool")]
+cat_count <- data.frame(
+  yes = colSums(cat_vars == 1, na.rm = TRUE),
+  no = colSums(cat_vars == 0, na.rm = FALSE)
+)
+
+kable(eda, digits = 2, caption = "Summary Statistics, 400 Houses", align = "rrrrr")
+kable(cat_count, caption = "Count of Each Level", align = "rr")
+```
+
+```{r}
+pairs(Price ~ Square_Meters + Num_Bedrooms + Num_Bathrooms + Num_Floors + Year_Built + Garage_Size, data = train, pch = 16, cex = .4)
+
+corr_table <- cor(vars, method = "pearson")
+kable(corr_table, caption = "Correlation Table", digits = 3, align = "rrrrrr")
+
+garden.box <- ggplot(train, aes(x = as.factor(Has_Garden), y = Price)) +
+  geom_boxplot() +
+  labs(x = "House has a Garden (0 for no, 1 for yes)", y = "Price")
+garden.box
+pool.box <- ggplot(train, aes(x = as.factor(Has_Pool), y = Price)) +
+  geom_boxplot() +
+  labs(x = "House has a Pool (0 for no, 1 for yes)", y = "Price")
+pool.box
+```
+
+
+# III
+# IV
+# V
+# VI
+# VII
