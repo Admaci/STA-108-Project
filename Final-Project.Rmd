@@ -1,10 +1,8 @@
 ---
-title: "Final-Project"
+title: "Final project"
 author: "Adam Maciaszek, Scott Woolley, Mohamed Hussein, Reagan Bush"
-date: "2026-11-30"
-output:
-  pdf_document: default
-  html_document: default
+date: "2026-12-03"
+output: html_document
 ---
 
 ```{r setup, include=FALSE}
@@ -71,6 +69,103 @@ Y = -2933926.13 + 999.84X1 + 50762.28X2 + 29810.64X3 + 20120.68X4 + 1543.09X5 + 
 
 
 # IV
+```{r}
+baseline.model <- lm(
+  Price ~ Square_Meters + Num_Bedrooms +
+    Num_Bathrooms + Num_Floors + Year_Built +
+    Garage_Size + Has_Garden + Has_Pool,
+  data = train
+)
+
+extended.model <- lm(
+  Price ~ Square_Meters * Has_Pool +
+    Num_Bedrooms + Num_Bathrooms + Num_Floors +
+    Year_Built + Garage_Size + Has_Garden,
+  data = train
+)
+baseline.criteria <- data.frame(
+  Model = "Baseline",
+  Adjusted_R2 = summary(baseline.model)$adj.r.squared,
+  AICp = extractAIC(baseline.model)[2],
+  SBCp = extractAIC(
+    baseline.model,
+    k = log(nrow(train))
+  )[2],
+  PRESSp = sum(
+    (resid(baseline.model) /
+       (1 - hatvalues(baseline.model)))^2
+  )
+)
+extended.criteria <- data.frame(
+  Model = "Extended",
+  Adjusted_R2 = summary(extended.model)$adj.r.squared,
+  AICp = extractAIC(extended.model)[2],
+  SBCp = extractAIC(
+    extended.model,
+    k = log(nrow(train))
+  )[2],
+  PRESSp = sum(
+    (resid(extended.model) /
+       (1 - hatvalues(extended.model)))^2
+  )
+)
+
+# Combine results
+model.comparison <- rbind(
+  baseline.criteria,
+  extended.criteria
+)
+kable(
+  model.comparison,
+  digits = 3,
+  caption = "Comparison of Baseline and Extended Regression Models",
+  col.names = c(
+    "Model",
+    "Adjusted R-squared",
+    "AICp",
+    "SBCp",
+    "PRESSp"
+  ),
+  align = c("l", "r", "r", "r", "r"),
+  booktabs = TRUE
+) %>%
+  kable_styling(
+    latex_options = c("striped", "hold_position"),
+    full_width = FALSE,
+    position = "center",
+    font_size = 10
+  )
+```
+```{r}
+interaction.test <- anova(
+  baseline.model,
+  extended.model
+)
+
+interaction.test
+```
+```{r}
+par(mfrow = c(1, 2))
+
+plot(
+  baseline.model,
+  which = 1,
+  main = "Baseline Model"
+)
+
+plot(
+  extended.model,
+  which = 1,
+  main = "Extended Interaction Model"
+)
+
+par(mfrow = c(1, 1))
+```
+
 # V
 # VI
 # VII
+
+
+
+
