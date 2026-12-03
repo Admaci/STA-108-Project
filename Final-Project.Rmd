@@ -1,0 +1,76 @@
+---
+title: "Final-Project"
+author: "Adam Maciaszek, Scott Woolley, Mohamed Hussein, Reagan Bush"
+date: "2026-11-30"
+output:
+  pdf_document: default
+  html_document: default
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE)
+dat <- read.csv("real_estate_dataset.csv")
+options(scipen = 999)
+# Drops Id column
+
+dat[11] <- NULL
+dat[10] <- NULL
+
+set.seed(36473)                 # same seed as Project 1
+n   <- nrow(dat)
+idx <- sample(n, round(0.8 * n))
+train <- dat[sort(idx), ]           # 80%: use for ALL of Project 2
+test  <- dat[-idx, ]                # 20%: LOCKED until the Final Project
+
+
+# Full dataset
+anyNA(dat)
+
+colnames(train)[2] <- "Square_Meters"
+head(train)
+
+library(ggplot2)
+library(knitr)
+library(kableExtra)
+```
+
+# II
+
+```{r}
+vars <- train[, c("Price", "Square_Meters", "Num_Bedrooms", "Num_Bathrooms",
+                  "Num_Floors", "Year_Built", "Garage_Size")]
+eda <- data.frame(
+  n = sapply(vars, length),
+  mean = sapply(vars, mean),
+  SD = sapply(vars, sd),
+  Min = sapply(vars, min),
+  Max = sapply(vars, max)
+)
+
+kable(eda, digits = 2, caption = "Summary Statistics, 400 Houses", align = "rrrrr")
+```
+
+```{r}
+corr_table <- cor(vars, method = "pearson")
+shortened <- c("Price", "Sq_M", "n_Bedrooms", "n_Bathrooms",
+                  "n_Floors", "Year", "Garage_Size")
+rownames(corr_table) <- shortened
+colnames(corr_table) <- shortened
+kable(corr_table, caption = "Correlation Table", digits = 3, align = "rrrrrrr", padding = 3)
+```
+
+
+# III
+
+```{r}
+full <- lm(Price ~ Square_Meters + Num_Bedrooms + Num_Bathrooms + Num_Floors + Year_Built + Has_Garden + Has_Pool + Garage_Size, train)
+full_inter <- lm(Price ~ Square_Meters * Has_Pool + Num_Bedrooms + Num_Bathrooms + Num_Floors + Year_Built + Has_Garden + Garage_Size, train)
+summary(full_inter)
+```
+Y = -2933926.13 + 999.84X1 + 50762.28X2 + 29810.64X3 + 20120.68X4 + 1543.09X5 + 29780.73X6,Y + 42389.63X7,Y + 1196.54X8 -3.1X1 * X7,Y
+
+
+# IV
+# V
+# VI
+# VII
