@@ -1,7 +1,6 @@
----
 title: "Project-2"
 author: "Adam Maciaszek, Scott Woolley, Mohamed Hussein, Reagan Bush"
-date: "2026-11-15"
+date: "2026-12-04"
 output:
   pdf_document: default
   html_document: default
@@ -239,56 +238,63 @@ formula(step.model)
 ## c)
 ```{r}
 press.model <- models[[best.press]]
+reduced7.model <- models[[7]]
+reduced6.model <- models[[6]]
 
 candidate.models <- list(
   Full = full.model,
   Stepwise = step.model,
-  Best_PRESS = press.model
+  Best_PRESS = press.model,
+  Reduced_7 = reduced7.model,
+  Reduced_6 = reduced6.model
 )
+model.comparison <- do.call(rbind, lapply(
+  names(candidate.models), function(model_name) {
 
-model.comparison <- data.frame(
-  Model = names(candidate.models),
+    fit <- candidate.models[[model_name]]
 
-  Adjusted_R2 = sapply(candidate.models, function(fit) {
-    summary(fit)$adj.r.squared
-  }),
+    data.frame(
+      Candidate_Model = model_name,
+      Number_of_Predictors = length(coef(fit)) - 1,
+      Adjusted_R2 = summary(fit)$adj.r.squared,
+      AICp = extractAIC(fit)[2],
+      SBCp = extractAIC(
+        fit,
+        k = log(nrow(train))
+      )[2],
+      PRESSp = sum(
+        (resid(fit) / (1 - hatvalues(fit)))^2
+      )
+    )
+  }
+))
 
-  AICp = sapply(candidate.models, function(fit) {
-    extractAIC(fit)[2]
-  }),
+rownames(model.comparison) <- NULL
 
-  SBCp = sapply(candidate.models, function(fit) {
-    extractAIC(fit, k = log(n))[2]
-  }),
-
-  PRESSp = sapply(candidate.models, function(fit) {
-    sum((resid(fit) / (1 - hatvalues(fit)))^2)
-  })
-)
 kable(
   model.comparison,
   digits = 3,
   caption = "Comparison of Candidate Regression Models",
-  align = c("l", "c", "c", "c", "c"),
-  booktabs = TRUE,
   col.names = c(
     "Candidate Model",
+    "Number of Predictors",
     "Adjusted R-squared",
     "AICp",
     "SBCp",
     "PRESSp"
-  )
+  ),
+  align = c("l", "c", "c", "c", "c", "c"),
+  booktabs = TRUE
 ) %>%
   kable_styling(
     latex_options = c("striped", "hold_position"),
     full_width = FALSE,
     position = "center",
-    font_size = 11
+    font_size = 9
   ) %>%
-  column_spec(1, width = "3.5cm", bold = TRUE) %>%
-  column_spec(2:5, width = "2.3cm")
+  column_spec(1, width = "2.5cm") %>%
+  column_spec(2:6, width = "2cm")
 ```
-
 ## d)
 ```{r}
 garden.reduced <- lm(
