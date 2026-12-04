@@ -176,13 +176,46 @@ abline(h = 0, lty = 2, col = "red")
 qqnorm(r, pch = 16, cex = 0.5, main = "Normal Q-Q Plot of Residuals")
 qqline(r, col = "red", lwd = 1)
 
-std.res <- rstandard(final.model)
+v <- car::vif(final.model)
+print(v)
+
+stud.res <- rstudent(final.model)
 leverage <- hatvalues(final.model)
+CD <- cooks.distance(final.model)
+DFFITS <- dffits(final.model)
+DFBETAS <- dfbetas(final.model)
 n <- nobs(final.model)
 p <- length(coef(final.model))
 
-train$ID[which(abs(std.res) > 3)]
-train$ID[which(leverage > 2 * p / n)]
+bonf.cutoff <- qt(1 - .05 / (2 * n), df = n - p - 1)
+
+out.ids  <- train$ID[which(abs(stud.res) > bonf.cutoff)]
+lev.ids  <- train$ID[which(leverage > 2 * p / n)]
+cook.ids <- train$ID[which(CD > 4 / n)]
+DFFITS.ids <- train$ID[which(abs(DFFITS) > 2 * sqrt(p / n))]
+DFBETAS.ids <- train$ID[which(apply(abs(DFBETAS), 1, max) > 2 / sqrt(n))]
+
+flag.table <- data.frame(
+  Rule = c("Bonferroni outlier test", "Leverage > 2p/n", "Cook's D > 4/n", "DFFITS", "DFBETAS"),
+  Number.Flagged = c(length(out.ids), length(lev.ids), length(cook.ids), length(DFFITS.ids), length(DFBETAS.ids)),
+  IDs = c(paste(out.ids, collapse = ", "),
+          paste(lev.ids, collapse = ", "),
+          paste(cook.ids, collapse = ", "),
+          paste(DFFITS.ids, collapse = ", "),
+          paste(DFBETAS.ids, collapse = ", "))
+)
+
+kable(flag.table, booktabs = TRUE, caption = "Units Flagged by Each Influence Diagnostic")
+
+drop.rows <- which(CD > 4 / n)
+
+fit.drop <- lm(formula(final.model), data = train[-drop.rows, ])
+
+pred.full <- predict(final.model, newdata = train)
+pred.drop <- predict(fit.drop, newdata = train)
+
+summary(abs(pred.full - pred.drop))
+mean(train$Price)
 ```
 
 #VI
@@ -190,16 +223,19 @@ train$ID[which(leverage > 2 * p / n)]
 ```{r}
 s <- summary(final.model)
 
-s$r.squared
-s$adj.r.squared
-s$fstatistic[1]
-pf(s$fstatistic[1], df1 = s$fstatistic[2], df2 = s$fstatistic[3], lower.tail = FALSE)
+round(s$coefficients, 4)
 
 alpha <- 0.05
 g.beta <- 3
 
+s$r.squared
+
 bonf.beta <- confint(final.model, level = 1 - alpha / g.beta)
 bonf.beta[c("Square_Meters", "Num_Bathrooms", "Garage_Size"), , drop = FALSE]
+
+bonf.coefs <- c("Square_Meters", "Num_Bathrooms", "Garage_Size")
+bonf.table <- data.frame(Estimate = coef(final.model)[bonf.coefs], Lower = bonf.beta[bonf.coefs, 1], Upper = bonf.beta[bonf.coefs, 2])
+kable(bonf.table, digits = 2, booktabs = TRUE , caption = "Bonferroni Joint 95% Confidence Intervals")
 ```
 
 # VII
